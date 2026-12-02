@@ -33,7 +33,7 @@ def render_header() -> None:
     with col1:
         st.link_button(label="Autor: Mora Benitez, Diego J.", url="https://linktr.ee/morabdiego")
     with col2:
-        st.link_button(label="Ver código en Github", url="https://github.com/morabdiego/streamlitlearn")
+        st.link_button(label="Ver código en Github", url="https://github.com/morabdiego/pobreza-multidimensional-caba")
 
 
 def render_expander() -> None:

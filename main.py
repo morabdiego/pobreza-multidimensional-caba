@@ -27,7 +27,8 @@ def main() -> None:
             icon=texts.NAV_MONITOR_ICON,
             url_path="monitor",
         )],
-        position="top")
+        position="top"
+        )
     pg.run()
 
 
