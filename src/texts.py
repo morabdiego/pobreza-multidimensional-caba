@@ -230,47 +230,6 @@ TAB2_AF_INFO_MD = """
 TAB2_SEC7_TITULO = "#### 2.3. Indicadores y dimensiones de la medición IDECBA 2025"
 TABLA_6_TITULO = "**Tabla 6: Dimensiones e indicadores finales. EAH 2025**"
 
-_AMBOS, _SOLO_CON = (True, True), (False, True)
-ESTRUCTURA_2025_MATRIZ = {
-    "1. Alimentación": {
-        "Saltearse comidas": _AMBOS,
-        "Comer menos variado": _AMBOS,
-        "Reducir porciones": _AMBOS,
-    },
-    "2. Salud y cuidados": {
-        "Atención médica": _AMBOS,
-        "Acceso a remedios recetados": _AMBOS,
-        "Realización de estudios médicos": _AMBOS,
-        "Tratamientos dentales": _AMBOS,
-        "Asistencia para cuidados": _SOLO_CON,
-        "Acceso a anticonceptivos": _SOLO_CON,
-        "Controles médicos a menores": _SOLO_CON,
-    },
-    "3. Vivienda y servicios": {
-        "Reparar goteras": _AMBOS,
-        "Acceso a agua caliente": _AMBOS,
-        "Tener electricidad": _SOLO_CON,
-        "Conexión a internet": _AMBOS,
-        "Ambientes separados": _SOLO_CON,
-        "Camas para cada niño/a": _SOLO_CON,
-        "Lugar para hacer los deberes": _SOLO_CON,
-    },
-    "4. Equipamiento del hogar": {
-        "Tener heladera": _SOLO_CON,
-        "Tener frazadas suficientes": _AMBOS,
-        "Tener ropa adecuada": _AMBOS,
-        "Reemplazar calzado y ropa": _AMBOS,
-    },
-    "5. Privación social y educación": {
-        "Gastos personales": _AMBOS,
-        "Irse de vacaciones": _AMBOS,
-        "Invitar a la casa a comer": _AMBOS,
-        "Utilizar transporte público": _AMBOS,
-        "Útiles escolares requeridos": _SOLO_CON,
-        "Dispositivo electrónico para estudiar": _SOLO_CON,
-    },
-}
-
 TAB2_SEC8_TITULO = "#### 2.4. Análisis de contribución mediante IPM $M_0$"
 TAB2_SEC8_MD = """
 Gracias a la propiedad de descomponibilidad de **Alkire y Foster (2007)** sobre la matriz censurada, podemos descomponer qué peso relativo tiene cada dimensión en la conformación de la pobreza multidimensional ($M_0$) de cada territorio.
