@@ -107,6 +107,32 @@ def apply_ipm_cutoffs(
     return df.copy()
 
 
+def enrich_hogares_with_individuos(
+    df_hogares: pd.DataFrame,
+    df_individuos: pd.DataFrame,
+) -> pd.DataFrame:
+    """Incorpora cant_miembros, factores de expansión (hogares/personas) y variables del jefe/a de hogar."""
+    conteo = (
+        df_individuos.groupby(["id", "nhogar"], as_index=False)
+        .agg(cant_miembros=("miembro", "count"))
+    )
+    col_parentes = "parentes_5" if "parentes_5" in df_individuos.columns else "parentes_2"
+    cols_jefe = [c for c in ("sexo", "estado", "dh2", "dh3") if c in df_individuos.columns]
+    jefe = (
+        df_individuos[df_individuos[col_parentes] == 1][["id", "nhogar", *cols_jefe]]
+        .drop_duplicates(subset=["id", "nhogar"])
+    )
+
+    df = df_hogares.merge(conteo, on=["id", "nhogar"], how="left").merge(jefe, on=["id", "nhogar"], how="left")
+    cant_miembros = df["cant_miembros"].fillna(1).astype(int)
+    df["cant_miembros"] = cant_miembros
+    extras = pd.DataFrame(
+        {"fexp_hogares": df["fexp"], "fexp_personas": df["fexp"] * cant_miembros, "n_muestra": 1},
+        index=df.index,
+    )
+    return pd.concat([df, extras], axis=1)
+
+
 def calculate_ipm_dataset(
     df_hogares: pd.DataFrame,
     k_intra: float = DEFAULT_K_INTRA,
@@ -116,8 +142,6 @@ def calculate_ipm_dataset(
     year: int = DEFAULT_YEAR,
 ) -> pd.DataFrame:
     """Ejecuta el pipeline completo de preparación, enriquecimiento con individuos (opcional) y cortes del IPM."""
-    from src.data import enrich_hogares_with_individuos
-
     dims = dimensiones if dimensiones is not None else get_dimensiones_ipm(year)
     base_hog = (
         enrich_hogares_with_individuos(df_hogares, df_individuos)
@@ -243,34 +267,22 @@ def _weighted_valid_rate(data: pd.DataFrame, cond: pd.Series, valid: pd.Series) 
     return float(data.loc[valid & cond, "fexp"].sum() / peso_valido * 100)
 
 
+_HABITAT_RULES: tuple[tuple[str, str, tuple[int, ...], tuple[int, ...]], ...] = (
+    ("h2", "Tenencia irregular", (3,), (0, 9)),
+    ("hacinam_2", "Hacinamiento general (2 o más personas por cuarto)", (2, 3), (9,)),
+    ("hacinam_2", "Hacinamiento crítico (más de 3 personas por cuarto)", (3,), (9,)),
+    ("v12", "Sin desagüe a red cloacal(*)", (2, 3, 4), (0, 9)),
+    ("h1", "Baño compartido con otro hogar", (2,), (9,)),
+    ("hpm4", "Asistencia a comedor o merendero comunitario", (1,), (0, 9)),
+)
+
+
 def calculate_structural_habitat_rates(data: pd.DataFrame) -> dict[str, float]:
     """Tasas ponderadas de privaciones estructurales de hábitat y vivienda en la EAH."""
     if data.empty:
         return {}
-
-    res: dict[str, float] = {}
-    if "h2" in data.columns:
-        res["Tenencia irregular"] = _weighted_valid_rate(
-            data, data["h2"] == 3, ~data["h2"].isin([0, 9])
-        )
-    if "hacinam_2" in data.columns:
-        valid_hac = data["hacinam_2"] != 9
-        res["Hacinamiento general (2 o más personas por cuarto)"] = _weighted_valid_rate(
-            data, data["hacinam_2"].isin([2, 3]), valid_hac
-        )
-        res["Hacinamiento crítico (más de 3 personas por cuarto)"] = _weighted_valid_rate(
-            data, data["hacinam_2"] == 3, valid_hac
-        )
-    if "v12" in data.columns:
-        res["Sin desagüe a red cloacal(*)"] = _weighted_valid_rate(
-            data, data["v12"].isin([2, 3, 4]), ~data["v12"].isin([0, 9])
-        )
-    if "h1" in data.columns:
-        res["Baño compartido con otro hogar"] = _weighted_valid_rate(
-            data, data["h1"] == 2, data["h1"] != 9
-        )
-    if "hpm4" in data.columns:
-        res["Asistencia a comedor o merendero comunitario"] = _weighted_valid_rate(
-            data, data["hpm4"] == 1, ~data["hpm4"].isin([0, 9])
-        )
-    return res
+    return {
+        label: _weighted_valid_rate(data, data[col].isin(cond_vals), ~data[col].isin(invalid_vals))
+        for col, label, cond_vals, invalid_vals in _HABITAT_RULES
+        if col in data.columns
+    }
