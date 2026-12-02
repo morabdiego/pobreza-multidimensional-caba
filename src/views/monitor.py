@@ -29,6 +29,7 @@ from src.tables import (
     build_habitat_table,
     build_indicator_rates_table,
     build_overlap_table,
+    sample_count,
 )
 from src.views.shared import render_metric_cards, render_table, select_modo_matriz
 
@@ -168,13 +169,8 @@ def render_monitor_sample_banner(
     unidad: AnalysisUnit = "hogares",
 ) -> None:
     """Muestra un resumen compacto del tamaño muestral y población expandida tras aplicar los filtros."""
-    tot_n = int(df_total["n_muestra"].sum()) if "n_muestra" in df_total.columns else len(df_total)
+    tot_n, sub_n = sample_count(df_total), sample_count(df_filtered)
     tot_w = df_total["fexp"].sum()
-    sub_n = (
-        int(df_filtered["n_muestra"].sum())
-        if (not df_filtered.empty and "n_muestra" in df_filtered.columns)
-        else len(df_filtered)
-    )
     sub_w = df_filtered["fexp"].sum() if not df_filtered.empty else 0.0
 
     pct_n = format_percentage(sub_n / tot_n * 100 if tot_n else 0)
@@ -191,6 +187,13 @@ def render_monitor_sample_banner(
 # =============================================================================
 # EXPANDERS INDIVIDUALES DEL MONITOR INTERACTIVO
 # =============================================================================
+
+_SIMPLE_TABLE_EXPANDERS: tuple[tuple[str, Callable, Callable[[str], str], bool, str | None], ...] = (
+    (texts.MONITOR_EXPANDER_2, build_overlap_table, texts.monitor_overlap_title, True, None),
+    (texts.MONITOR_EXPANDER_3, build_deprivation_dist_table, texts.monitor_deprivation_title, True, None),
+    (texts.MONITOR_EXPANDER_4, build_dimension_contributions_table, texts.monitor_contributions_title, False, None),
+    (texts.MONITOR_EXPANDER_5, build_habitat_table, texts.monitor_habitat_title, False, texts.TABLA_9_NOTA_CLOACA),
+)
 
 
 def _expander_pobreza(
@@ -215,69 +218,6 @@ def _expander_pobreza(
             hide_index=True,
             caption=caption,
             static=True,
-        )
-
-
-def _expander_estructural(
-    df: pd.DataFrame,
-    group_col: str,
-    group_label: str,
-    caption: str,
-) -> None:
-    with st.expander(texts.MONITOR_EXPANDER_2, expanded=False):
-        render_table(
-            build_overlap_table(df, group_col=group_col, total_label="Total selección"),
-            title=texts.monitor_overlap_title(group_label),
-            hide_index=False,
-            caption=caption,
-            static=True,
-        )
-
-
-def _expander_intensidad(
-    df: pd.DataFrame,
-    group_col: str,
-    group_label: str,
-    caption: str,
-) -> None:
-    with st.expander(texts.MONITOR_EXPANDER_3, expanded=False):
-        render_table(
-            build_deprivation_dist_table(df, group_col=group_col, total_label="Total selección"),
-            title=texts.monitor_deprivation_title(group_label),
-            hide_index=False,
-            caption=caption,
-            static=True,
-        )
-
-
-def _expander_contribuciones(
-    df: pd.DataFrame,
-    group_col: str,
-    group_label: str,
-    caption: str,
-) -> None:
-    with st.expander(texts.MONITOR_EXPANDER_4, expanded=False):
-        render_table(
-            build_dimension_contributions_table(df, group_col=group_col, total_label="Total selección"),
-            title=texts.monitor_contributions_title(group_label),
-            hide_index=False,
-            caption=caption,
-        )
-
-
-def _expander_habitat(
-    df: pd.DataFrame,
-    group_col: str,
-    group_label: str,
-    caption: str,
-) -> None:
-    with st.expander(texts.MONITOR_EXPANDER_5, expanded=False):
-        render_table(
-            build_habitat_table(df, group_col=group_col, total_label="Total selección"),
-            title=texts.monitor_habitat_title(group_label),
-            hide_index=False,
-            note=texts.TABLA_9_NOTA_CLOACA,
-            caption=caption,
         )
 
 
@@ -380,10 +320,16 @@ def render_monitor_expanders(
     caption = texts.source_caption(year)
 
     _expander_pobreza(df, group_col, group_label, unidad, caption)
-    _expander_estructural(df, group_col, group_label, caption)
-    _expander_intensidad(df, group_col, group_label, caption)
-    _expander_contribuciones(df, group_col, group_label, caption)
-    _expander_habitat(df, group_col, group_label, caption)
+    for exp_title, builder, title_fn, is_static, note in _SIMPLE_TABLE_EXPANDERS:
+        with st.expander(exp_title, expanded=False):
+            render_table(
+                builder(df, group_col=group_col, total_label="Total selección"),
+                title=title_fn(group_label),
+                hide_index=False,
+                note=note,
+                caption=caption,
+                static=is_static,
+            )
     _expander_excluidos(df, group_col, group_label, caption)
     _expander_indicadores(df, group_col, group_label, year, caption)
 

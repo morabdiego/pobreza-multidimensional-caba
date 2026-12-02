@@ -97,7 +97,6 @@ def monitor_tabla_12_title(n_sin: int, year: int) -> str:
 # =============================================================================
 HEADER_TITLE = "Pobreza multidimensional y pobreza estructural"
 HEADER_SUBTITLE = "Análisis de los microdatos de la encuesta anual de hogares 2025 de CABA"
-HEADER_AUTHOR = "*Autor: **Mora Benitez, Diego J.** "
 HEADER_EXPANDER_TITLE = "Informalidad urbana y pobreza estructural"
 
 HEADER_THEORY_MD = """
